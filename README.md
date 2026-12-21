@@ -35,17 +35,17 @@ pip install pytest
 
 ## Linear Regression
 
-For a design matrix \(X\), linear regression estimates:
+For a design matrix $X$, linear regression estimates:
 
-\[
+$$
 \hat{y} = \beta_0 + X\beta
-\]
+$$
 
 The implementation solves the normal equations:
 
-\[
+$$
 (X^TX)\beta = X^Ty
-\]
+$$
 
 using Gauss-Jordan elimination with partial pivoting.
 
@@ -81,13 +81,13 @@ model.fit([[1], [2], [3]], [3, 6, 9])
 
 The logistic model estimates the probability of the positive class:
 
-\[
+$$
 P(y=1\mid x)=\sigma(z),
 \qquad
 \sigma(z)=\frac{1}{1+e^{-z}},
 \qquad
 z=\beta_0+x^T\beta
-\]
+$$
 
 It minimizes binary cross-entropy with batch gradient descent.
 
@@ -117,16 +117,16 @@ print(model.score(X, y))
 
 Mean Squared Error:
 
-\[
+$$
 \operatorname{MSE}(y,\hat y)=\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2
-\]
+$$
 
 Coefficient of determination:
 
-\[
+$$
 R^2=1-\frac{\sum_i(y_i-\hat y_i)^2}
 {\sum_i(y_i-\bar y)^2}
-\]
+$$
 
 ```python
 from regpy.metrics import (
@@ -147,22 +147,22 @@ print(r2_score(y_true, y_pred))
 
 ### Binary Classification
 
-Let \(TP\), \(FP\), and \(FN\) denote true positives, false positives, and false negatives.
+Let $TP$, $FP$, and $FN$ denote true positives, false positives, and false negatives.
 
-\[
+$$
 \text{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN}
-\]
+$$
 
-\[
+$$
 \text{Precision}=\frac{TP}{TP+FP},
 \qquad
 \text{Recall}=\frac{TP}{TP+FN}
-\]
+$$
 
-\[
+$$
 F_1=2\frac{\text{Precision}\cdot\text{Recall}}
 {\text{Precision}+\text{Recall}}
-\]
+$$
 
 ```python
 from regpy.metrics import (
