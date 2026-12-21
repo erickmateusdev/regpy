@@ -4,9 +4,40 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "regpy"
-version = "0.0.1"
-description = "Library of statistical regression models"
+version = "0.1.0"
+description = "Pure-Python library for statistical regression, classification, and evaluation metrics"
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
+authors = [
+    { name = "Erick Mateus" }
+]
+keywords = ["regression", "machine-learning", "statistics", "linear-regression", "logistic-regression", "pure-python"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/erickmateusdev/regpy"
+Repository = "https://github.com/erickmateusdev/regpy"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

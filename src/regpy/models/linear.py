@@ -1,32 +1,42 @@
 import math
-from numbers import Real
+from regpy.base import BaseModel
 
-class Linear_regression:
-    def __init__(self):
+
+class LinearRegression(BaseModel):
+    def __init__(self, fit_intercept=True):
+        super().__init__()
+        if not isinstance(fit_intercept, bool):
+            raise TypeError("fit_intercept must be a boolean.")
+        self.fit_intercept = fit_intercept
         self.coefficients = []
         self.intercept = 0.0
-        self.n_features = 0
-        self._fitted = False
+
+    def _reset_state(self):
+        super()._reset_state()
+        self.coefficients = []
+        self.intercept = 0.0
 
     def fit(self, X, y):
-        self._fitted = False
-        self.coefficients = []
-        self.intercept = 0.0
-        self.n_features = 0
+        self._reset_state()
 
-        X = self._validate_matrix(X, "X")
-        if not y:
-            raise ValueError("Y must contain at least one value.")
-        if len(X) != len(y):
-            raise ValueError("X and y must contain the same number of samples.")
-        y = [self._validate_number(value, "y") for value in y]
+        X_matrix = self._validate_matrix(X, "X")
+        y_vector = self._validate_target(y, len(X_matrix))
 
-        self.n_features = len(X[0])
-        n_samples = len(X)
+        self.n_features = len(X_matrix[0])
+        n_samples = len(X_matrix)
 
-        # Adiciona uma coluna de 1s para calcular o intercepto junto aos coeficientes.
-        design = [[1.0, *row] for row in X]
-        n_parameters = self.n_features + 1
+        if self.fit_intercept:
+            design = [[1.0, *row] for row in X_matrix]
+            n_parameters = self.n_features + 1
+        else:
+            design = X_matrix
+            n_parameters = self.n_features
+
+        if n_samples < n_parameters:
+            raise ValueError(
+                "Could not fit the model: redundant variables or insufficient samples."
+            )
+
         matrix = [
             [
                 sum(row[i] * row[j] for row in design)
@@ -35,68 +45,60 @@ class Linear_regression:
             for i in range(n_parameters)
         ]
         target = [
-            sum(design[row][i] * y[row] for row in range(n_samples))
+            sum(design[row][i] * y_vector[row] for row in range(n_samples))
             for i in range(n_parameters)
         ]
 
-        if not all(math.isfinite(value) for row in matrix for value in row) or not all(
-            math.isfinite(value) for value in target
+        if not all(math.isfinite(val) for row in matrix for val in row) or not all(
+            math.isfinite(val) for val in target
         ):
             raise ValueError("Model calculations must produce finite values.")
 
         parameters = self._solve(matrix, target)
-        if not all(math.isfinite(value) for value in parameters):
+        if not all(math.isfinite(val) for val in parameters):
             raise ValueError("Model parameters must be finite.")
-        self.intercept = parameters[0]
-        self.coeficientes = parameters[1:]
+
+        if self.fit_intercept:
+            self.intercept = parameters[0]
+            self.coefficients = parameters[1:]
+        else:
+            self.intercept = 0.0
+            self.coefficients = parameters
+
         self._fitted = True
         return self
 
-    @staticmethod
-    def _validate_number(value, name):
-        if isinstance(value, bool) or not isinstance(value, Real):
-            raise TypeError(f"All values of {name} must be numeric.")
-        try:
-            number = float(value)
-        except OverflowError as error:
-            raise ValueError(f"Values of {name} must be finite.") from error
-        if not math.isfinite(number):
-            raise ValueError(f"Values of {name} must be finite.")
-        return number
+    def predict(self, X):
+        self._check_is_fitted()
+        X_matrix = self._validate_matrix(X, "X", self.n_features)
 
-    @classmethod
-    def _validate_matrix(cls, values, name, expected_features=None):
-        if not values:
-            raise ValueError(f"{name} must contain at least one sample.")
+        return [
+            self.intercept + sum(coef * val for coef, val in zip(self.coefficients, row))
+            for row in X_matrix
+        ]
 
-        matrix = []
-        for row in values:
-            try:
-                feature_count = len(row)
-            except TypeError as error:
-                raise TypeError(f"Each sample of {name} must be a list of values.") from error
+    def score(self, X, y):
+        """Calculate the coefficient of determination R²."""
+        predictions = self.predict(X)
+        y_vector = self._validate_target(y, len(predictions))
 
-            if feature_count == 0:
-                raise ValueError(f"Each sample of {name} must contain at least one feature.")
-            if expected_features is not None and feature_count != expected_features:
-                raise ValueError(
-                    f"Each sample of {name} must have {expected_features} features."
-                )
+        y_mean = sum(y_vector) / len(y_vector)
+        ss_res = sum((obs - pred) ** 2 for obs, pred in zip(y_vector, predictions))
+        ss_tot = sum((obs - y_mean) ** 2 for obs in y_vector)
 
-            matrix.append([cls._validate_number(value, name) for value in row])
+        if ss_tot == 0.0:
+            raise ValueError("R² score is undefined when y is constant.")
 
-        if expected_features is None and any(len(row) != len(matrix[0]) for row in matrix):
-            raise ValueError(f"All samples of {name} must have the same number of features.")
-        return matrix
+        return 1.0 - (ss_res / ss_tot)
 
     @staticmethod
-    def _solve(matrix, target):
+    def _solve(matrix, target, tol=1e-12):
         size = len(target)
         augmented = [matrix[i][:] + [target[i]] for i in range(size)]
 
         for column in range(size):
             pivot = max(range(column, size), key=lambda row: abs(augmented[row][column]))
-            if augmented[pivot][column] == 0:
+            if abs(augmented[pivot][column]) <= tol:
                 raise ValueError(
                     "Could not fit the model: redundant variables or insufficient samples."
                 )
@@ -116,12 +118,5 @@ class Linear_regression:
 
         return [augmented[i][-1] for i in range(size)]
 
-    def predict(self, X):
-        if not self._fitted:
-            raise ValueError("The model needs to be fitted with fit() before predict().")
-        X = self._validate_matrix(X, "X", self.n_features)
 
-        return [
-            self.intercept + sum(coef * value for coef, value in zip(self.coeficientes, row))
-            for row in X
-        ]
+Linear_regression = LinearRegression
