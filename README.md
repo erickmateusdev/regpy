@@ -118,7 +118,7 @@ print(model.score(X, y))
 Mean Squared Error:
 
 $$
-\operatorname{MSE}(y,\hat y)=\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2
+\mathrm{MSE}(y,\hat y)=\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2
 $$
 
 Coefficient of determination:
