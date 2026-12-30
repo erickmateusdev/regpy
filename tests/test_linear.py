@@ -547,7 +547,6 @@ def test_predict_with_irregular_matrix():
 @pytest.mark.parametrize(
     ("X", "y"),
     [
-        ([[1e308], [5e307], [2.5e307]], [3, 2, 1]),
         ([[1], [2], [3]], [1e308, 0, -1e308]),
     ],
 )
@@ -614,3 +613,25 @@ def test_generator_inputs():
     assert modelo.intercept == pytest.approx(1.0)
     assert modelo.coefficients == pytest.approx([2.0])
     assert modelo.predict(([5] for _ in range(1))) == pytest.approx([11.0])
+
+@pytest.mark.parametrize("offset, step", [(1e8, 1.0), (0.0, 1e-8)])
+def test_fit_is_accurate_with_badly_scaled_features(offset, step):
+    X = [[offset + i * step] for i in range(10)]
+    y = list(range(10))
+
+    model = LinearRegression().fit(X, y)
+
+    assert model.coefficients[0] == pytest.approx(1 / step)
+    assert model.intercept == pytest.approx(-offset / step, abs=1e-6)
+
+
+def test_fit_rejects_constant_feature_with_rounding_noise():
+    with pytest.raises(ValueError):
+        LinearRegression().fit([[0.1]] * 10, list(range(10)))
+
+
+def test_fit_handles_huge_features():
+    model = LinearRegression().fit([[1e308], [5e307], [2.5e307]], [3, 2, 1])
+
+    assert model.intercept == pytest.approx(0.5)
+    assert model.coefficients[0] * 2.5e307 == pytest.approx(9 / 14)

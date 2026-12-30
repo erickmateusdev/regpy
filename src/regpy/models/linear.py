@@ -25,48 +25,59 @@ class LinearRegression(BaseModel):
         self.n_features = len(X_matrix[0])
         n_samples = len(X_matrix)
 
-        if self.fit_intercept:
-            design = [[1.0, *row] for row in X_matrix]
-            n_parameters = self.n_features + 1
-        else:
-            design = X_matrix
-            n_parameters = self.n_features
-
-        if n_samples < n_parameters:
+        if n_samples < self.n_features + int(self.fit_intercept):
             raise ValueError(
                 "Could not fit the model: redundant variables or insufficient samples."
             )
 
-        matrix = [
-            [
-                sum(row[i] * row[j] for row in design)
-                for j in range(n_parameters)
-            ]
-            for i in range(n_parameters)
-        ]
-        target = [
-            sum(design[row][i] * y_vector[row] for row in range(n_samples))
-            for i in range(n_parameters)
-        ]
+        try:
+            parameters = self._least_squares(X_matrix, y_vector)
+        except OverflowError as error:
+            raise ValueError("Model calculations must produce finite values.") from error
 
-        if not all(math.isfinite(val) for row in matrix for val in row) or not all(
-            math.isfinite(val) for val in target
-        ):
-            raise ValueError("Model calculations must produce finite values.")
-
-        parameters = self._solve(matrix, target)
-        if not all(math.isfinite(val) for val in parameters):
-            raise ValueError("Model parameters must be finite.")
-
-        if self.fit_intercept:
-            self.intercept = parameters[0]
-            self.coefficients = parameters[1:]
-        else:
-            self.intercept = 0.0
-            self.coefficients = parameters
+        self.intercept, self.coefficients = parameters
 
         self._fitted = True
         return self
+
+    def _least_squares(self, X_matrix, y_vector):
+        """Solve on centered, unit-norm columns, then undo both transformations."""
+        n_samples = len(y_vector)
+        columns = [list(column) for column in zip(*X_matrix)]
+
+        if self.fit_intercept:
+            x_means = [math.fsum(column) / n_samples for column in columns]
+            y_mean = math.fsum(y_vector) / n_samples
+        else:
+            x_means = [0.0] * len(columns)
+            y_mean = 0.0
+
+        scaled = []
+        scales = []
+        for column, mean in zip(columns, x_means):
+            centered = [value - mean for value in column]
+            scale = math.hypot(*centered)
+            # A constant column leaves only rounding noise after centering.
+            if scale <= 1e-14 * math.hypot(*column):
+                raise ValueError(
+                    "Could not fit the model: redundant variables or insufficient samples."
+                )
+            scales.append(scale)
+            scaled.append([value / scale for value in centered])
+
+        centered_y = [value - y_mean for value in y_vector]
+        matrix = [[math.fsum(a * b for a, b in zip(u, v)) for v in scaled] for u in scaled]
+        target = [math.fsum(a * b for a, b in zip(u, centered_y)) for u in scaled]
+
+        coefficients = [
+            beta / scale for beta, scale in zip(self._solve(matrix, target), scales)
+        ]
+        intercept = y_mean - math.fsum(c * m for c, m in zip(coefficients, x_means))
+
+        if not all(math.isfinite(value) for value in [intercept, *coefficients]):
+            raise ValueError("Model parameters must be finite.")
+
+        return intercept, coefficients
 
     def predict(self, X):
         self._check_is_fitted()
