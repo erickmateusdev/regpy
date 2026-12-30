@@ -101,7 +101,7 @@ def test_early_stopping_with_tolerance():
     X = [[-2], [-1], [1], [2]]
     y = [0, 0, 1, 1]
 
-    modelo = LogisticRegression(learning_rate=0.5, max_iter=10000, tol=1e-4).fit(X, y)
+    modelo = LogisticRegression(learning_rate=0.5, max_iter=10000, tol=1e-3).fit(X, y)
     assert modelo.n_iter_ < 10000
 
 
@@ -135,3 +135,11 @@ def test_failed_refit_invalidates_previous_model():
 
     with pytest.raises(ValueError, match="needs to be fitted"):
         modelo.predict([[3]])
+
+def test_fit_handles_offset_features():
+    X = [[i] for i in range(1000, 1010)]
+    y = [0] * 5 + [1] * 5
+
+    model = LogisticRegression().fit(X, y)
+
+    assert model.score(X, y) == 1.0

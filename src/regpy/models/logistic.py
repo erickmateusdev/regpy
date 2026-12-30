@@ -74,11 +74,31 @@ class LogisticRegression(BaseModel):
         weights = [0.0] * self.n_features
         bias = 0.0
 
+        columns = list(zip(*X_matrix))
+
+        if self.fit_intercept:
+            means = [math.fsum(column) / n_samples for column in columns]
+        else:
+            means = [0.0] * self.n_features
+
+        stds = []
+        for column, mean in zip(columns, means):
+            std = math.hypot(*(x - mean for x in column)) / math.sqrt(n_samples)
+            # Constant columns carry no information to rescale.
+            if self.fit_intercept and min(column) == max(column):
+                std = 0.0
+            stds.append(std if std > 0 else 1.0)
+
+        Z = [
+            [(x - m) / s for x, m, s in zip(row, means, stds)]
+            for row in X_matrix
+        ]
+
         for iteration in range(1, self.max_iter + 1):
             grad_w = [0.0] * self.n_features
             grad_b = 0.0
 
-            for row, target in zip(X_matrix, y_vector):
+            for row, target in zip(Z, y_vector):
                 linear_output = bias + sum(w * x for w, x in zip(weights, row))
                 if not math.isfinite(linear_output):
                     raise ValueError("Model calculations must produce finite values.")
@@ -111,8 +131,9 @@ class LogisticRegression(BaseModel):
             if max_update <= self.tol:
                 break
 
-        self.intercept = bias
-        self.coefficients = weights
+        # Convert the weights back to the original scale of X.
+        self.coefficients = [w / s for w, s in zip(weights, stds)]
+        self.intercept = bias - sum(c * m for c, m in zip(self.coefficients, means))
         self._fitted = True
         return self
 
