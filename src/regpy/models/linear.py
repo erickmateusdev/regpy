@@ -1,5 +1,6 @@
 import math
 from regpy.base import BaseModel
+from regpy.metrics import r2_score
 
 
 class LinearRegression(BaseModel):
@@ -90,17 +91,7 @@ class LinearRegression(BaseModel):
 
     def score(self, X, y):
         """Calculate the coefficient of determination R²."""
-        predictions = self.predict(X)
-        y_vector = self._validate_target(y, len(predictions))
-
-        y_mean = sum(y_vector) / len(y_vector)
-        ss_res = sum((obs - pred) ** 2 for obs, pred in zip(y_vector, predictions))
-        ss_tot = sum((obs - y_mean) ** 2 for obs in y_vector)
-
-        if ss_tot == 0.0:
-            raise ValueError("R² score is undefined when y is constant.")
-
-        return 1.0 - (ss_res / ss_tot)
+        return r2_score(y, self.predict(X))
 
     @staticmethod
     def _solve(matrix, target, tol=1e-12):
@@ -128,6 +119,3 @@ class LinearRegression(BaseModel):
                 ]
 
         return [augmented[i][-1] for i in range(size)]
-
-
-Linear_regression = LinearRegression

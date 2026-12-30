@@ -1,5 +1,6 @@
 import math
 from regpy.base import BaseModel
+from regpy.metrics import accuracy_score
 
 
 class LogisticRegression(BaseModel):
@@ -138,7 +139,7 @@ class LogisticRegression(BaseModel):
         return self
 
     def predict_proba(self, X):
-        """Retorna a probabilidade estimada da classe positiva (y = 1) para cada amostra."""
+        """Return the estimated probability of the positive class (y = 1) for each sample."""
         self._check_is_fitted()
         X_matrix = self._validate_matrix(X, "X", self.n_features)
 
@@ -159,14 +160,4 @@ class LogisticRegression(BaseModel):
 
     def score(self, X, y):
         """Calculate mean accuracy over the provided samples."""
-        predictions = self.predict(X)
-        y_vector = self._validate_target(y, len(predictions))
-
-        binary_y = []
-        for value in y_vector:
-            if value not in (0.0, 1.0):
-                raise ValueError("y must contain only binary values (0 or 1).")
-            binary_y.append(int(value))
-
-        correct = sum(1 for pred, obs in zip(predictions, binary_y) if pred == obs)
-        return correct / len(binary_y)
+        return accuracy_score(y, self.predict(X))

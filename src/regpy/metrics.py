@@ -3,7 +3,7 @@ from regpy.base import BaseModel
 
 
 def _validate_pair(y_true, y_pred):
-    """Valida e converte y_true e y_pred em listas de floats finitos do mesmo tamanho."""
+    """Validate y_true and y_pred and convert them to equal-length lists of finite floats."""
     try:
         true_list = list(y_true)
     except TypeError as error:
@@ -18,7 +18,7 @@ def _validate_pair(y_true, y_pred):
 
 
 def _validate_binary_pair(y_true, y_pred):
-    """Valida pares binários (0 ou 1) para métricas de classificação."""
+    """Validate binary (0 or 1) pairs for classification metrics."""
     true_vals, pred_vals = _validate_pair(y_true, y_pred)
 
     binary_true = []
